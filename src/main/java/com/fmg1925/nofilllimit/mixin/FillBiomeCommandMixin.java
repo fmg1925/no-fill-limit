@@ -1,6 +1,7 @@
 package com.fmg1925.nofilllimit.mixin;
 
 import com.fmg1925.nofilllimit.FillMessage;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -75,5 +76,10 @@ public class FillBiomeCommandMixin {
     @Unique
     private static BlockPos nofill$quantize(BlockPos p) {
         return new BlockPos(p.getX() & ~3, p.getY() & ~3, p.getZ() & ~3);
+    }
+
+    @ModifyExpressionValue(method = TARGET, at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/gamerules/GameRules;get(Lnet/minecraft/world/level/gamerules/GameRule;)Ljava/lang/Object;"))
+    private static Object nofill$bypassLimit(Object original) {
+        return Integer.MAX_VALUE;
     }
 }
