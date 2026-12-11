@@ -1,6 +1,7 @@
 package com.fmg1925.nofilllimit.mixin;
 
 import com.fmg1925.nofilllimit.FillMessage;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -16,7 +17,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -35,20 +35,15 @@ public class FillBiomeCommandMixin {
                     "Ljava/util/function/Consumer;)" +
                     "Lcom/mojang/datafixers/util/Either;";
 
-    @WrapMethod(method = TARGET)
-    private static Either<Integer, CommandSyntaxException> wrapFillBiome(
-            ServerWorld world, BlockPos from, BlockPos to,
-            RegistryEntry<Biome> biome,
-            Predicate<RegistryEntry<Biome>> filter,
-            Consumer<Supplier<Text>> feedback,
-            Operation<Either<Integer, CommandSyntaxException>> original
-    ) {
-        BlockPos f = clampY(from, world);
-        BlockPos t = clampY(to, world);
-
-        FillMessage.send(feedback, BlockBox.create(quantize(f), quantize(t)));
-
-        return original.call(world, f, t, biome, filter, feedback);
+    @ModifyExpressionValue(
+            method = TARGET,
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/world/GameRules;getInt(Lnet/minecraft/world/GameRules$Key;)I"
+            )
+    )
+    private static int nofill$bypassLimit(int original) {
+        return Integer.MAX_VALUE;
     }
 
     // Quita el UNLOADED_EXCEPTION
@@ -64,21 +59,27 @@ public class FillBiomeCommandMixin {
         return true;
     }
 
-    // Clamp de Y (opcional, el de antes)
-    @ModifyVariable(method = TARGET, at = @At("HEAD"), argsOnly = true, index = 1)
-    private static BlockPos modifyFrom(BlockPos from, ServerWorld world) {
-        return clampY(from, world);
-    }
+    @WrapMethod(method = TARGET)
+    private static Either<Integer, CommandSyntaxException> nofill$wrapFillBiome(
+            ServerWorld world, BlockPos rawFrom, BlockPos rawTo,
+            RegistryEntry<Biome> biome,
+            Predicate<RegistryEntry<Biome>> filter,
+            Consumer<Supplier<Text>> feedback,
+            Operation<Either<Integer, CommandSyntaxException>> original
+    ) {
+        BlockPos from = clampY(rawFrom, world);
+        BlockPos to = clampY(rawTo, world);
 
-    @ModifyVariable(method = TARGET, at = @At("HEAD"), argsOnly = true, index = 2)
-    private static BlockPos modifyTo(BlockPos to, ServerWorld world) {
-        return clampY(to, world);
+        FillMessage.send(feedback, BlockBox.create(quantize(from), quantize(to)));
+
+        return original.call(world, from, to, biome, filter, feedback);
     }
 
     @Unique
     private static BlockPos clampY(BlockPos pos, ServerWorld world) {
-        int maxY = world.getLogicalHeight() - Math.abs(world.getBottomY()) - 1;
-        int y = Math.clamp(pos.getY(), world.getBottomY(), maxY);
+        int minY = world.getBottomY();
+        int maxY = minY + world.getHeight() - 1;
+        int y = Math.clamp(pos.getY(), minY, maxY);
         return new BlockPos(pos.getX(), y, pos.getZ());
     }
 
