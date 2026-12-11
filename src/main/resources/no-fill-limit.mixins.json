@@ -4,7 +4,8 @@
 	"compatibilityLevel": "JAVA_21",
 	"mixins": [
 		"NoFillLimitMixin",
-		"NoOutOfWorldMixin"
+		"NoOutOfWorldMixin",
+		"FillBiomeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
