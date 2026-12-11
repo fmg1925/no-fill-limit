@@ -5,7 +5,7 @@
 	"mixins": [
 		"NoFillLimitMixin",
 		"NoOutOfWorldMixin",
-		"FillBiomeMixin"
+		"FillBiomeCommandMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
