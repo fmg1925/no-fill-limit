@@ -13,7 +13,7 @@ import static net.minecraft.command.argument.BlockPosArgumentType.getBlockPos;
 
 @Mixin(BlockPosArgumentType.class)
 public class NoOutOfWorldMixin {
-    @Inject(method = "getLoadedBlockPos", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getLoadedBlockPos(Lcom/mojang/brigadier/context/CommandContext;Ljava/lang/String;)Lnet/minecraft/util/math/BlockPos;", at = @At("HEAD"), cancellable = true)
     private static void bypassLoadedCheck(CommandContext<ServerCommandSource> context, String name, CallbackInfoReturnable<BlockPos> cir) {
         cir.setReturnValue(getBlockPos(context, name));
     }
